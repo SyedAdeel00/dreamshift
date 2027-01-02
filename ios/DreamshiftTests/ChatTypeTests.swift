@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Dreamshift
 
@@ -27,6 +28,19 @@ final class ChatTypeTests: XCTestCase {
         XCTAssertEqual(levels("- a\n  - b\n    - c\n    - d\n  - e\n- f"), [0, 1, 2, 2, 1, 0])
         XCTAssertEqual(levels("1. a\n   - b\n   - c\n2. d\n   - e"), [0, 1, 1, 0, 1])
         XCTAssertEqual(levels("- a\n    - b\n        - c\n        - d\n    - e\n- f"), [0, 1, 2, 2, 1, 0])
+    }
+
+    /// A card's question is drawn by the `Markdown` view: a table in it is a table, and one line is as tall as plain text.
+    @MainActor func testCardQuestion() {
+        let blocks = Markdown.parse("Which region?\n\n| Region | Price |\n| --- | --- |\n| US | $40 |")
+        guard blocks.count == 2, case let .table(head, rows) = blocks[1] else { return XCTFail("no table: \(blocks)") }
+        XCTAssertEqual(head, ["Region", "Price"])
+        XCTAssertEqual(rows, [["US", "$40"]])
+
+        func height(_ v: some View) -> CGFloat {
+            UIHostingController(rootView: v.font(.body.weight(.semibold))).sizeThatFits(in: CGSize(width: 320, height: 2000)).height
+        }
+        XCTAssertEqual(height(Markdown(text: "Which region?", card: true)), height(Text("Which region?")), accuracy: 0.5)
     }
 
     func testOrchestratorLabelsAreShort() {
